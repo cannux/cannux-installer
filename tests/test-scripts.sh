@@ -3,7 +3,8 @@
 #
 # Tests the installer helper scripts in scripts/ against fake systems in a temporary folder,
 # with stand-ins for chroot, mount and umount, so nothing on this computer is changed and no
-# root access is needed.
+# root access is needed. The scripts are run with sh, so the test doesn't depend on the file mode
+# git recorded for them (the package sets it when it is built).
 set -eu
 
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -58,19 +59,19 @@ kver=6.12.57+deb13-amd64
 # copy-kernel
 new_root
 echo kernel > "$work/medium/live/vmlinuz-$kver"
-if "$here/scripts/copy-kernel" "$work/root" >/dev/null && [ "$(cat "$work/root/boot/vmlinuz-$kver")" = kernel ]; then
+if sh "$here/scripts/copy-kernel" "$work/root" >/dev/null && [ "$(cat "$work/root/boot/vmlinuz-$kver")" = kernel ]; then
     pass "copy-kernel copies a missing kernel from the live medium"
 else fail "copy-kernel copies a missing kernel from the live medium"; fi
 
 new_root
 echo installed > "$work/root/boot/vmlinuz-$kver"
 echo medium > "$work/medium/live/vmlinuz-$kver"
-if "$here/scripts/copy-kernel" "$work/root" >/dev/null && [ "$(cat "$work/root/boot/vmlinuz-$kver")" = installed ]; then
+if sh "$here/scripts/copy-kernel" "$work/root" >/dev/null && [ "$(cat "$work/root/boot/vmlinuz-$kver")" = installed ]; then
     pass "copy-kernel leaves a kernel already in /boot alone"
 else fail "copy-kernel leaves a kernel already in /boot alone"; fi
 
 new_root
-if "$here/scripts/copy-kernel" "$work/root" >/dev/null 2>&1; then
+if sh "$here/scripts/copy-kernel" "$work/root" >/dev/null 2>&1; then
     fail "copy-kernel fails when the kernel is nowhere"
 else pass "copy-kernel fails when the kernel is nowhere"; fi
 
@@ -78,7 +79,7 @@ else pass "copy-kernel fails when the kernel is nowhere"; fi
 new_root
 mkdir -p "$work/efi" "$work/medium/dists/trixie/main"
 ln -s trixie "$work/medium/dists/stable"
-if "$here/scripts/bootloader-packages" "$work/root" >/dev/null \
+if sh "$here/scripts/bootloader-packages" "$work/root" >/dev/null \
    && grep -q "install -y --no-install-recommends grub-efi-amd64 grub-efi-amd64-signed shim-signed" "$work/log" \
    && grep -q "Dir::Etc::SourceList" "$work/log" \
    && grep -qx "deb \[trusted=yes\] file:/run/cannux-installer-medium trixie main" "$work/log" \
@@ -91,7 +92,7 @@ if [ ! -e "$work/root/run/cannux-installer-medium" ] && [ ! -e "$work/root/tmp/c
 else fail "bootloader-packages cleans up after using the live medium"; fi
 
 new_root
-if "$here/scripts/bootloader-packages" "$work/root" >/dev/null \
+if sh "$here/scripts/bootloader-packages" "$work/root" >/dev/null \
    && grep -q "install -y --no-install-recommends grub-pc" "$work/log" \
    && ! grep -q "Dir::Etc::SourceList" "$work/log"; then
     pass "bootloader-packages installs grub-pc from the network on a BIOS computer without a medium archive"
@@ -99,27 +100,27 @@ else fail "bootloader-packages installs grub-pc from the network on a BIOS compu
 
 new_root
 mkdir -p "$work/medium/dists/trixie"
-if STUB_MEDIUM_APT=fail "$here/scripts/bootloader-packages" "$work/root" >/dev/null \
+if STUB_MEDIUM_APT=fail sh "$here/scripts/bootloader-packages" "$work/root" >/dev/null \
    && grep -q "SourceList=/tmp/cannux-installer.list .* update" "$work/log" \
    && grep -qx "chroot apt-get install -y --no-install-recommends grub-pc" "$work/log"; then
     pass "bootloader-packages falls back to the network when the medium fails"
 else fail "bootloader-packages falls back to the network when the medium fails"; cat "$work/log"; fi
 
 new_root
-if STUB_NETWORK_APT=fail "$here/scripts/bootloader-packages" "$work/root" 2>"$work/err" >/dev/null \
+if STUB_NETWORK_APT=fail sh "$here/scripts/bootloader-packages" "$work/root" 2>"$work/err" >/dev/null \
    && grep -q "sudo apt install grub-pc" "$work/err"; then
     pass "bootloader-packages warns, without failing the install, when no packages can be had"
 else fail "bootloader-packages warns, without failing the install, when no packages can be had"; fi
 
 new_root
 rm "$work/root/usr/sbin/grub-install"
-if "$here/scripts/bootloader-packages" "$work/root" >/dev/null 2>&1; then
+if sh "$here/scripts/bootloader-packages" "$work/root" >/dev/null 2>&1; then
     fail "bootloader-packages fails when grub-install is missing"
 else pass "bootloader-packages fails when grub-install is missing"; fi
 
 # encryption-keyfile
 new_root
-if "$here/scripts/encryption-keyfile" "$work/root" >/dev/null && [ ! -e "$work/root/etc/initramfs-tools" ]; then
+if sh "$here/scripts/encryption-keyfile" "$work/root" >/dev/null && [ ! -e "$work/root/etc/initramfs-tools" ]; then
     pass "encryption-keyfile changes nothing on an unencrypted install"
 else fail "encryption-keyfile changes nothing on an unencrypted install"; fi
 
@@ -128,8 +129,8 @@ mkdir -p "$work/root/usr/share/initramfs-tools/hooks" "$work/root/etc/cryptsetup
 : > "$work/root/usr/share/initramfs-tools/hooks/cryptroot"
 printf '#KEYFILE_PATTERN=\n' > "$work/root/etc/cryptsetup-initramfs/conf-hook"
 : > "$work/root/crypto_keyfile.bin"
-"$here/scripts/encryption-keyfile" "$work/root" >/dev/null
-"$here/scripts/encryption-keyfile" "$work/root" >/dev/null
+sh "$here/scripts/encryption-keyfile" "$work/root" >/dev/null
+sh "$here/scripts/encryption-keyfile" "$work/root" >/dev/null
 if [ "$(grep -c '^KEYFILE_PATTERN="/crypto_keyfile.bin"$' "$work/root/etc/cryptsetup-initramfs/conf-hook")" -eq 1 ] \
    && grep -q '^UMASK=0077$' "$work/root/etc/initramfs-tools/conf.d/cannux-keyfile" \
    && [ "$(stat -c %a "$work/root/crypto_keyfile.bin")" = 600 ]; then
@@ -138,7 +139,7 @@ else fail "encryption-keyfile sets up the key file once, even when run twice"; f
 
 new_root
 : > "$work/root/crypto_keyfile.bin"
-if "$here/scripts/encryption-keyfile" "$work/root" >/dev/null 2>&1; then
+if sh "$here/scripts/encryption-keyfile" "$work/root" >/dev/null 2>&1; then
     fail "encryption-keyfile fails when cryptsetup-initramfs is missing"
 else pass "encryption-keyfile fails when cryptsetup-initramfs is missing"; fi
 
