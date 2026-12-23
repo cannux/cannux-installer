@@ -1,0 +1,94 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# bootloader-packages ROOT
+#
+# Run by Calamares (shellprocess@cannux-bootloader-packages) before it installs GRUB. Installs
+# the GRUB packages that match how this computer starts into ROOT, the new system's root folder:
+#
+#   EFI:   grub-efi-amd64, grub-efi-amd64-signed and shim-signed, so Secure Boot works
+#   BIOS:  grub-pc
+#
+# The live image carries only the GRUB programs (grub-*-bin), which can't all be installed
+# together with these packages. These packages also re-install GRUB when it is updated, so the
+# installed system keeps a working boot loader.
+#
+# Packages come from the live medium's own package archive if it has one, so no network is
+# needed; otherwise from the network. If neither works, GRUB is still installed by Calamares
+# from the programs already there, and a warning says how to finish later.
+set -eu
+
+root=${1:?usage: bootloader-packages ROOT}
+medium=${CANNUX_LIVE_MEDIUM:-/run/live/medium}
+efi_dir=${CANNUX_EFI_DIR:-/sys/firmware/efi}
+
+if [ -d "$efi_dir" ]; then
+    firmware=EFI
+    packages="grub-efi-amd64 grub-efi-amd64-signed shim-signed"
+else
+    firmware=BIOS
+    packages="grub-pc"
+fi
+echo "This computer starts with $firmware: installing $packages."
+
+export DEBIAN_FRONTEND=noninteractive
+in_root() {
+    chroot "$root" "$@"
+}
+
+if ! in_root sh -c 'command -v grub-install' >/dev/null 2>&1; then
+    echo "error: grub-install is missing from the copied system. The live image must include" >&2
+    echo "grub2-common, grub-efi-amd64-bin and grub-pc-bin." >&2
+    exit 1
+fi
+
+# The live medium's archive: live-build puts the packages from config/package-lists/*.list.binary
+# there, with an index in dists/. It is the medium this system is being installed from, so
+# trusting it adds no trust beyond the system itself.
+from_medium() {
+    suite=""
+    for dir in "$medium"/dists/*/; do
+        [ -d "$dir" ] || continue
+        [ -L "${dir%/}" ] && continue
+        suite=$(basename "$dir")
+        break
+    done
+    [ -n "$suite" ] || return 1
+
+    mnt=/run/cannux-installer-medium
+    mkdir -p "$root$mnt" "$root/tmp/cannux-installer-lists/partial"
+    mount --bind "$medium" "$root$mnt"
+    echo "deb [trusted=yes] file:$mnt $suite main" > "$root/tmp/cannux-installer.list"
+
+    set -- -o Dir::Etc::SourceList=/tmp/cannux-installer.list \
+           -o Dir::Etc::SourceParts=/nonexistent \
+           -o Dir::State::Lists=/tmp/cannux-installer-lists
+    status=0
+    in_root apt-get "$@" update || status=$?
+    if [ "$status" -eq 0 ]; then
+        # shellcheck disable=SC2086 # the package list is split on purpose
+        in_root apt-get "$@" install -y --no-install-recommends $packages || status=$?
+    fi
+
+    umount "$root$mnt"
+    rmdir "$root$mnt"
+    rm -rf "$root/tmp/cannux-installer.list" "$root/tmp/cannux-installer-lists"
+    return "$status"
+}
+
+from_network() {
+    in_root apt-get update || return 1
+    # shellcheck disable=SC2086
+    in_root apt-get install -y --no-install-recommends $packages
+}
+
+if [ -d "$medium/dists" ] && from_medium; then
+    echo "Installed $packages from the live medium."
+elif from_network; then
+    echo "Installed $packages from the network."
+else
+    echo "warning: couldn't install $packages from the live medium or the network." >&2
+    echo "GRUB is still installed, but won't be re-installed when it is updated. To fix this" >&2
+    echo "once the new system is online, run: sudo apt install $packages" >&2
+fi
+exit 0

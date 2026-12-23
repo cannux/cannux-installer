@@ -1,0 +1,39 @@
+Source: cannux-installer
+Section: admin
+Priority: optional
+Maintainer: Cannux maintainers <maintainers@cannux.ca>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+Homepage: https://cannux.ca/
+Vcs-Git: https://github.com/cannux/cannux-installer.git
+Vcs-Browser: https://github.com/cannux/cannux-installer
+
+Package: calamares-settings-cannux
+Architecture: all
+Depends: calamares (>= 3.3),
+         cryptsetup,
+         cryptsetup-initramfs,
+         efibootmgr,
+         grub2-common,
+         grub-efi-amd64-bin,
+         grub-pc-bin,
+         rsync,
+         squashfs-tools,
+         ${misc:Depends}
+Recommends: grub-efi-amd64-signed,
+            shim-signed
+Description: Cannux installer settings for Calamares
+ Settings and branding that turn Calamares into the Cannux installer, used
+ from the Cannux live image to install Cannux on a computer:
+ .
+  * English or French, with the time zone defaulting to Toronto and no
+    online location lookup.
+  * ext4 with a swap file, and disk encryption ticked by default (LUKS1,
+    unlocked once at boot).
+  * GRUB for EFI computers, with Secure Boot, and BIOS computers.
+  * Nothing is sent outside the computer: no internet check, no location
+    lookup, and the installation log is never uploaded.
+ .
+ The package removes itself, and the rest of the live session's tools,
+ from the installed system.

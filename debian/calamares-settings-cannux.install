@@ -1,0 +1,4 @@
+calamares/settings.conf etc/calamares/
+calamares/modules/*.conf etc/calamares/modules/
+calamares/branding/cannux/* etc/calamares/branding/cannux/
+scripts/* usr/lib/cannux-installer/

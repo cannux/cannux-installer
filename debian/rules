@@ -1,0 +1,9 @@
+#!/usr/bin/make -f
+
+%:
+	dh $@
+
+# The helper scripts must be executable whatever file mode git recorded for them (Windows
+# checkouts don't keep the executable bit).
+execute_after_dh_fixperms:
+	chmod 0755 debian/calamares-settings-cannux/usr/lib/cannux-installer/*

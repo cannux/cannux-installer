@@ -1,0 +1,6 @@
+cannux-installer (0.1.0) juniper; urgency=medium
+
+  * First version: Calamares settings and branding for Cannux, with helper
+    scripts for the kernel, the GRUB packages and the encryption key file.
+
+ -- Cannux maintainers <maintainers@cannux.ca>  Wed, 23 Dec 2026 17:30:00 -0500

@@ -1,0 +1,146 @@
+<p align="center">
+  <a href="https://cannux.ca/">
+    <img src="https://cannux.ca/images/Tuque.svg" alt="Tuque, the Cannux mascot" width="96">
+  </a>
+</p>
+
+<h1 align="center">cannux-installer</h1>
+
+<p align="center">
+  The Cannux installer: Calamares settings, branding and helper scripts.<br>
+  <a href="https://cannux.ca/">cannux.ca</a> ·
+  <a href="https://github.com/cannux/cannux">Main repository</a> ·
+  <a href="https://cannux.ca/fr/">Français</a>
+</p>
+
+> **Status: groundwork.** The settings are checked against the schemas of the Calamares version Debian ships, and the helper scripts are tested, on every change. The installer isn't in the test images yet: Calamares needs a graphical desktop, so it is added to `cannux-live` once the default desktop is chosen (decision 0002). Until then, it hasn't installed a real system. The pictures are placeholders made from Tuque until the installer artwork is drawn.
+
+## What it is
+
+[Calamares](https://calamares.io/) is the installer many Linux distributions use. This repository builds `calamares-settings-cannux`, the package that turns it into the Cannux installer: which steps it shows, Cannux's defaults, its branding, and a few scripts for what Calamares doesn't do on its own for a Debian live image.
+
+## What the installer does
+
+| Step | Cannux default |
+| --- | --- |
+| **Language** | English or French. The time zone defaults to Toronto, and people pick theirs on the map. |
+| **Keyboard** | Every layout, including Canadian French and Canadian Multilingual. |
+| **Disk** | Nothing is chosen until the person picks: erase the disk, install alongside, or partition by hand. Fresh installs use ext4 with a swap file. |
+| **Encryption** | Ticked by default; people untick it to opt out. LUKS1, so GRUB can unlock it, and the passphrase is asked once at boot. |
+| **Account** | The person's account can use `sudo`. The root account stays locked, as on Debian when no root password is given. Passwords need at least 8 characters. |
+| **Boot loader** | GRUB, for EFI computers (with Secure Boot, through Debian's signed shim and GRUB) and BIOS computers. |
+
+**Nothing is sent outside the computer.** There is no internet check, no online location lookup, and the installation log is never uploaded (Calamares can send it to a public paste service; Cannux turns that off). The installer works without a network.
+
+The installed system has none of the live session's tools: the installer removes live-boot, live-config, Calamares and itself, and the live image's boot test.
+
+### Secure Boot and the "debian" EFI folder
+
+On EFI computers, GRUB is installed in the EFI folder `debian`, not `cannux`. Debian's signed GRUB, which Secure Boot needs, has that folder name built in and looks for its settings there. The boot menu itself says Cannux. A Cannux-signed GRUB would remove this, once Cannux signs its own boot loader.
+
+## How it works
+
+Calamares runs these steps in order once the person clicks Install. The `shellprocess@cannux-*` steps are Cannux's scripts, in `scripts/`:
+
+| Step | What it does |
+| --- | --- |
+| `partition`, `mount` | Prepares and mounts the disk. |
+| `unpackfs` | Copies the live system (`live/filesystem.squashfs` on the live medium). |
+| `machineid`, `fstab`, `locale`, `keyboard`, `localecfg`, `luksbootkeyfile`, `users`, `hwclock` | Sets up the new system. |
+| `shellprocess@cannux-kernel` | `copy-kernel`: makes sure the kernel is in the new system's `/boot`, from the live medium if needed. |
+| `packages` | Removes the live session's tools. Nothing is downloaded. |
+| `shellprocess@cannux-cleanup` | Removes the live image's boot test, which would otherwise report a failure on every start. |
+| `shellprocess@cannux-encryption` | `encryption-keyfile`: when the disk is encrypted, lets the initramfs use the key file, so the passphrase is asked once. |
+| `initramfscfg`, `initramfs` | Builds the initramfs. |
+| `shellprocess@cannux-bootloader-packages` | `bootloader-packages`: installs the GRUB packages that match the computer (EFI or BIOS), from the live medium's package archive if it has one, otherwise from the network. |
+| `grubcfg`, `bootloader`, `umount` | Installs GRUB and finishes. |
+
+## What cannux-live must provide
+
+When the installer is added to the live image, the live image needs:
+
+- `calamares-settings-cannux`, which pulls in Calamares, `cryptsetup`, `cryptsetup-initramfs`, `efibootmgr` and the GRUB programs (`grub2-common`, `grub-efi-amd64-bin`, `grub-pc-bin`), plus the recommended `grub-efi-amd64-signed` and `shim-signed`.
+- A desktop session to run Calamares in, and a launcher for it (`pkexec calamares`).
+- So the installer works offline: `grub-efi-amd64`, `grub-efi-amd64-signed`, `shim-signed` and `grub-pc` in the live medium's package archive, through a `config/package-lists/*.list.binary` file. Without them, `bootloader-packages` uses the network, and without a network, GRUB is still installed but isn't re-installed when updated.
+- Its boot test still named `cannux-boot-check.service`, which the installer removes.
+
+## Testing
+
+```sh
+sh tests/test-scripts.sh                                # helper scripts, against fake systems
+git clone --depth 1 --branch v3.3.14 https://github.com/calamares/calamares.git /tmp/calamares
+python3 tests/check-config.py /tmp/calamares            # settings, against Calamares' schemas
+```
+
+The **Build package** workflow runs both on every change, using the Calamares version Debian ships, then builds the package and checks it with lintian. A second job, **start**, starts Calamares with these settings without a screen, to see that every module and the branding load. It is informational for now.
+
+## Layout
+
+| Path | What it holds | Installed to |
+| --- | --- | --- |
+| `calamares/settings.conf` | The installer's steps and their order | `/etc/calamares/` |
+| `calamares/modules/` | Each step's settings | `/etc/calamares/modules/` |
+| `calamares/branding/cannux/` | Names, colours, pictures and the slideshow | `/etc/calamares/branding/cannux/` |
+| `scripts/` | Cannux's helper scripts | `/usr/lib/cannux-installer/` |
+| `tests/` | The checks run by CI | not installed |
+
+Names, version and links in the branding come from `/etc/os-release`, set by Cannux's `base-files`, so they follow each release without editing.
+
+## Building
+
+```sh
+sudo apt install debhelper
+dpkg-buildpackage -us -uc -b
+```
+
+## Contributing
+
+Contributions are welcome. Please read the [contributing guide](https://github.com/cannux/.github/blob/main/CONTRIBUTING.md) and the [security policy](https://github.com/cannux/.github/blob/main/SECURITY.md) and follow the [code of conduct](https://github.com/cannux/.github/blob/main/CODE_OF_CONDUCT.md). All commits must be signed.
+
+## Licence
+
+[GNU General Public License v3.0](LICENCE). The Tuque pictures in `calamares/branding/cannux/` are from [cannux-artwork](https://github.com/cannux/cannux-artwork), under CC BY-SA 4.0.
+
+---
+
+<details>
+<summary><strong>Français</strong></summary>
+
+<br>
+
+**cannux-installer** : L'installateur de Cannux : réglages, image de marque et scripts pour Calamares.
+
+> **État : travaux préparatoires.** Les réglages sont vérifiés selon les schémas de la version de Calamares fournie par Debian, et les scripts sont testés, à chaque modification. L'installateur n'est pas encore dans les images de test : Calamares a besoin d'un bureau graphique; il sera donc ajouté à `cannux-live` une fois le bureau par défaut choisi (décision 0002). D'ici là, il n'a pas encore installé de vrai système. Les images sont provisoires, tirées de Tuque, en attendant les illustrations de l'installateur.
+
+#### Description
+
+[Calamares](https://calamares.io/) est l'installateur utilisé par de nombreuses distributions Linux. Ce dépôt produit `calamares-settings-cannux`, le paquet qui en fait l'installateur de Cannux : les étapes affichées, les réglages par défaut de Cannux, son image de marque et quelques scripts pour ce que Calamares ne fait pas seul avec une image live Debian.
+
+#### Ce que fait l'installateur
+
+- **Langue :** anglais ou français. Le fuseau horaire est Toronto par défaut; chacun choisit le sien sur la carte.
+- **Clavier :** toutes les dispositions, y compris canadienne-française et canadienne multilingue.
+- **Disque :** rien n'est choisi d'avance : effacer le disque, installer à côté, ou partitionner à la main. Les nouvelles installations utilisent ext4 avec un fichier d'échange.
+- **Chiffrement :** coché par défaut; on le décoche pour s'en passer. LUKS1, pour que GRUB puisse le déverrouiller; la phrase de passe est demandée une seule fois au démarrage.
+- **Compte :** le compte de la personne peut utiliser `sudo`; le compte root reste verrouillé, comme sur Debian sans mot de passe root. Les mots de passe ont au moins 8 caractères.
+- **Chargeur d'amorçage :** GRUB, pour les ordinateurs EFI (avec le démarrage sécurisé, grâce au shim et au GRUB signés de Debian) et BIOS.
+
+**Rien n'est envoyé hors de l'ordinateur :** aucune vérification Internet, aucune recherche de position en ligne, et le journal d'installation n'est jamais téléversé. L'installateur fonctionne sans réseau. Le système installé ne garde aucun outil de la session live.
+
+Sur les ordinateurs EFI, GRUB est installé dans le dossier EFI `debian` : le GRUB signé de Debian, nécessaire au démarrage sécurisé, a ce nom intégré. Le menu de démarrage affiche quand même Cannux.
+
+#### Ce que cannux-live doit fournir
+
+Le paquet `calamares-settings-cannux` (qui installe Calamares, `cryptsetup-initramfs` et les programmes GRUB), un bureau pour lancer Calamares, et, pour installer sans réseau, les paquets `grub-efi-amd64`, `grub-efi-amd64-signed`, `shim-signed` et `grub-pc` dans l'archive de paquets du support live (`config/package-lists/*.list.binary`).
+
+#### Contribuer
+
+Les contributions sont les bienvenues. Veuillez lire le [guide de contribution](https://github.com/cannux/.github/blob/main/CONTRIBUTING.md) et la [politique de sécurité](https://github.com/cannux/.github/blob/main/SECURITY.md) et respecter le [code de conduite](https://github.com/cannux/.github/blob/main/CODE_OF_CONDUCT.md). Toutes les validations (commits) doivent être signées.
+
+#### Licence
+
+[Licence publique générale GNU v3.0](LICENCE). Les images de Tuque dans `calamares/branding/cannux/` viennent de [cannux-artwork](https://github.com/cannux/cannux-artwork), sous licence CC BY-SA 4.0.
+
+</details>
+
+<p align="center"><sub>Part of <a href="https://cannux.ca/">Cannux</a>, a community-run sovereign Canadian Linux distribution · Not affiliated with the Government of Canada</sub></p>

@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Cannux branding for Calamares. Names, version and links come from /etc/os-release (set by
+# Cannux's base-files), so they follow each release without editing this file.
+#
+# The pictures are placeholders made from Tuque (cannux-artwork, CC BY-SA 4.0) until the
+# installer artwork is drawn.
+---
+componentName:  cannux
+
+welcomeStyleCalamares:   false
+welcomeExpandingLogo:   true
+
+windowExpanding:    normal
+windowSize: 900px,600px
+windowPlacement: center
+
+sidebar: widget
+navigation: widget
+
+strings:
+    productName:         "${NAME}"
+    shortProductName:    "${NAME}"
+    version:             "${VERSION}"
+    shortVersion:        "${VERSION_ID}"
+    versionedName:       "${PRETTY_NAME}"
+    shortVersionedName:  "${NAME} ${VERSION_ID}"
+    bootloaderEntryName: "${NAME}"
+    productUrl:          "${HOME_URL}"
+    supportUrl:          "${SUPPORT_URL}"
+    knownIssuesUrl:      "${BUG_REPORT_URL}"
+    releaseNotesUrl:     "https://cannux.ca/roadmap/"
+
+images:
+    productIcon:         "icon.png"
+    productLogo:         "logo.png"
+    productWelcome:      "welcome.png"
+
+# The dark plaid style: a near-black sidebar, with the current step in Canadian red.
+style:
+   SidebarBackground:        "#1C1C1C"
+   SidebarText:              "#FFFFFF"
+   SidebarTextCurrent:       "#FFFFFF"
+   SidebarBackgroundCurrent: "#D52B1E"
+
+slideshow:               "show.qml"
+slideshowAPI: 2
+
+# Never upload the installation log anywhere. Calamares can send it to a public paste service;
+# Cannux turns that off, so nothing leaves the computer.
+uploadServer :
+    type :    "none"
+    url :     ""
+    sizeLimit : -1

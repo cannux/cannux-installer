@@ -1,0 +1,43 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# encryption-keyfile ROOT
+#
+# Run by Calamares (shellprocess@cannux-encryption) before the initramfs is built. When the disk
+# is encrypted, Calamares' luksbootkeyfile module adds a key file, /crypto_keyfile.bin, so that
+# the passphrase typed at GRUB is the only one asked for. Debian's cryptsetup-initramfs leaves
+# key files out of the initramfs unless they match KEYFILE_PATTERN, so this sets it, and makes
+# the initramfs readable by root only, since it then holds the key.
+#
+# On an unencrypted install there is no key file, and nothing is changed.
+set -eu
+
+root=${1:?usage: encryption-keyfile ROOT}
+
+if [ ! -f "$root/crypto_keyfile.bin" ]; then
+    echo "The disk isn't encrypted: nothing to do."
+    exit 0
+fi
+
+if [ ! -d "$root/usr/share/initramfs-tools/hooks" ] || [ ! -e "$root/usr/share/initramfs-tools/hooks/cryptroot" ]; then
+    echo "error: the disk is encrypted, but cryptsetup-initramfs isn't installed, so the new" >&2
+    echo "system couldn't unlock it. The live image must include cryptsetup-initramfs." >&2
+    exit 1
+fi
+
+chmod 0600 "$root/crypto_keyfile.bin"
+
+conf="$root/etc/cryptsetup-initramfs/conf-hook"
+mkdir -p "$(dirname "$conf")"
+if ! grep -qs '^KEYFILE_PATTERN=' "$conf"; then
+    printf '\n# Added by the Cannux installer: include the key file for the encrypted disk.\nKEYFILE_PATTERN="/crypto_keyfile.bin"\n' >> "$conf"
+fi
+
+mkdir -p "$root/etc/initramfs-tools/conf.d"
+cat > "$root/etc/initramfs-tools/conf.d/cannux-keyfile" <<'CONF'
+# Added by the Cannux installer: the initramfs holds the key file for the encrypted disk, so
+# only root may read it.
+UMASK=0077
+CONF
+
+echo "Set up the initramfs to unlock the encrypted disk with its key file."

@@ -1,0 +1,40 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# copy-kernel ROOT
+#
+# Run by Calamares (shellprocess@cannux-kernel) after the live system is copied to ROOT, the new
+# system's root folder. Makes sure each installed kernel has its vmlinuz in ROOT/boot, copying it
+# from the live medium if the copied system doesn't have it, so the initramfs and GRUB can be set
+# up. If the kernel is already there, nothing is changed.
+set -eu
+
+root=${1:?usage: copy-kernel ROOT}
+medium=${CANNUX_LIVE_MEDIUM:-/run/live/medium}
+
+kernels=0
+missing=0
+for moddir in "$root"/usr/lib/modules/*/; do
+    [ -d "$moddir" ] || continue
+    kver=$(basename "$moddir")
+    kernels=$((kernels + 1))
+    if [ -e "$root/boot/vmlinuz-$kver" ]; then
+        echo "Kernel $kver is already in /boot."
+        continue
+    fi
+    if [ -f "$medium/live/vmlinuz-$kver" ]; then
+        mkdir -p "$root/boot"
+        cp "$medium/live/vmlinuz-$kver" "$root/boot/vmlinuz-$kver"
+        chmod 0644 "$root/boot/vmlinuz-$kver"
+        echo "Copied kernel $kver from the live medium."
+    else
+        echo "error: kernel $kver is not in /boot, and $medium/live/vmlinuz-$kver doesn't exist." >&2
+        missing=1
+    fi
+done
+
+if [ "$kernels" -eq 0 ]; then
+    echo "error: no kernel modules in $root/usr/lib/modules: is a kernel installed?" >&2
+    exit 1
+fi
+exit "$missing"
