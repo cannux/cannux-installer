@@ -100,7 +100,14 @@ jobs:
           status=0
           timeout 60 calamares -d > /tmp/calamares.out 2>&1 || status=$?
           log=$(find / -name session.log -path '*calamares*' 2>/dev/null | head -n 1)
-          tail -n 200 "${log:-/tmp/calamares.out}"
+          # The start of the log shows each module and the branding loading; the end shows where
+          # Calamares got to (the welcome page re-checks its requirements every few seconds).
+          echo "::group::Start of the log"
+          head -n 150 "${log:-/tmp/calamares.out}"
+          echo "::endgroup::"
+          echo "::group::End of the log"
+          tail -n 40 "${log:-/tmp/calamares.out}"
+          echo "::endgroup::"
           # 124: still running after 60 seconds, which means it started and waited on the
           # welcome page.
           if [ "$status" -ne 124 ]; then
