@@ -3,6 +3,14 @@
 %:
 	dh $@
 
+# Compile the slideshow's translations (calamares/branding/cannux/lang/*.ts) to the .qm files
+# Calamares loads.
+execute_after_dh_auto_build:
+	mkdir -p debian/build/lang
+	set -e; for ts in calamares/branding/cannux/lang/*.ts; do \
+		/usr/lib/qt6/bin/lrelease -silent "$$ts" -qm "debian/build/lang/$$(basename "$$ts" .ts).qm"; \
+	done
+
 # The helper scripts must be executable whatever file mode git recorded for them (Windows
 # checkouts don't keep the executable bit).
 execute_after_dh_fixperms:

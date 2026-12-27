@@ -86,10 +86,16 @@ The **Build package** workflow runs both on every change, using the Calamares ve
 
 Names, version and links in the branding come from `/etc/os-release`, set by Cannux's `base-files`, so they follow each release without editing.
 
+### The slideshow and its translation
+
+The slideshow shown during the installation (`calamares/branding/cannux/show.qml`) is written in English, with each piece of text marked with `qsTr()`. The French is in `calamares/branding/cannux/lang/calamares-cannux_fr.ts`, compiled to a `.qm` file when the package is built. Calamares shows the slideshow in the language chosen on the first page.
+
+When you change or add text in `show.qml`, add or update the same text in the `.ts` file, with its translation. `tests/check-config.py` fails if a string has no finished translation, or if the `.ts` file keeps one the slideshow no longer has. Another language can be added the same way, as `calamares-cannux_<language>.ts`.
+
 ## Building
 
 ```sh
-sudo apt install debhelper
+sudo apt install debhelper qt6-l10n-tools
 dpkg-buildpackage -us -uc -b
 ```
 
@@ -128,6 +134,10 @@ Contributions are welcome. Please read the [contributing guide](https://github.c
 **Rien n'est envoyé hors de l'ordinateur :** aucune vérification Internet, aucune recherche de position en ligne, et le journal d'installation n'est jamais téléversé. L'installateur fonctionne sans réseau. Le système installé ne garde aucun outil de la session live.
 
 Sur les ordinateurs EFI, GRUB est installé dans le dossier EFI `debian` : le GRUB signé de Debian, nécessaire au démarrage sécurisé, a ce nom intégré. Le menu de démarrage affiche quand même Cannux.
+
+#### Le diaporama et sa traduction
+
+Le diaporama affiché pendant l'installation (`calamares/branding/cannux/show.qml`) est écrit en anglais, chaque texte étant marqué avec `qsTr()`. Le français est dans `calamares/branding/cannux/lang/calamares-cannux_fr.ts`, compilé en fichier `.qm` à la construction du paquet. Calamares affiche le diaporama dans la langue choisie à la première page. Quand vous modifiez ou ajoutez du texte dans `show.qml`, mettez aussi à jour le fichier `.ts` : `tests/check-config.py` échoue s'il manque une traduction.
 
 #### Ce que cannux-live doit fournir
 

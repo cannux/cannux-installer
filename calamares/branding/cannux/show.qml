@@ -1,6 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  *
- * Shown while Cannux installs. Each slide is in English and French.
+ * Shown while Cannux installs, in the language chosen on the installer's first page.
+ *
+ * The text is written in English and marked with qsTr(). The French is in lang/calamares-cannux_fr.ts,
+ * compiled to lang/calamares-cannux_fr.qm when the package is built, and Calamares loads it from
+ * there. When you change or add text here, update the .ts file too: tests/check-config.py fails if
+ * a string has no French translation.
  */
 import QtQuick 2.0;
 import calamares.slideshow 1.0;
@@ -17,66 +22,54 @@ Presentation
         onTriggered: presentation.goToNextSlide()
     }
 
-    Slide {
+    // One slide: a heading and a paragraph, with an optional picture above them.
+    component TextSlide: Slide {
+        property string heading
+        property string body
+        property string picture: ""
+
         Image {
-            id: tuque
-            source: "welcome.png"
-            width: 200; height: 200
+            id: slidePicture
+            visible: source != ""
+            source: parent.picture
+            width: 200; height: visible ? 200 : 0
             fillMode: Image.PreserveAspectFit
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
+            anchors.topMargin: visible ? 20 : 0
+        }
+        Text {
+            anchors.top: slidePicture.visible ? slidePicture.bottom : undefined
             anchors.topMargin: 20
-        }
-        Text {
-            anchors.top: tuque.bottom
-            anchors.topMargin: 20
-            width: presentation.width
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-            text: "<h2>Welcome to Cannux</h2>"
-                + "A sovereign Canadian Linux distribution, built on Debian.<br/><br/>"
-                + "<h2>Bienvenue dans Cannux</h2>"
-                + "Une distribution Linux canadienne souveraine, fondée sur Debian."
-        }
-    }
-
-    Slide {
-        Text {
-            anchors.centerIn: parent
+            anchors.verticalCenter: slidePicture.visible ? undefined : parent.verticalCenter
+            anchors.horizontalCenter: parent.horizontalCenter
             width: presentation.width * 0.85
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
-            text: "<h2>Canadian by default</h2>"
-                + "Official time from the National Research Council, and CIRA Canadian Shield for DNS.<br/><br/>"
-                + "<h2>Canadien par défaut</h2>"
-                + "L'heure officielle du Conseil national de recherches, et le Bouclier canadien de l'ACEI pour le DNS."
+            textFormat: Text.StyledText
+            text: "<h2>" + parent.heading + "</h2>" + parent.body
         }
     }
 
-    Slide {
-        Text {
-            anchors.centerIn: parent
-            width: presentation.width * 0.85
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-            text: "<h2>Safe out of the box</h2>"
-                + "Security updates install themselves, and a firewall blocks connections nothing asked for.<br/><br/>"
-                + "<h2>Sûr dès l'installation</h2>"
-                + "Les mises à jour de sécurité s'installent d'elles-mêmes, et un pare-feu bloque les connexions non sollicitées."
-        }
+    TextSlide {
+        picture: "welcome.png"
+        heading: qsTr("Welcome to Cannux")
+        body: qsTr("A sovereign Canadian Linux distribution, based on Debian.")
     }
 
-    Slide {
-        Text {
-            anchors.centerIn: parent
-            width: presentation.width * 0.85
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-            text: "<h2>Built in the open</h2>"
-                + "Every package is built reproducibly from public code, and every decision is public. Join in at cannux.ca.<br/><br/>"
-                + "<h2>Construit au grand jour</h2>"
-                + "Chaque paquet est compilé de façon reproductible à partir de code public, et chaque décision est publique. Participez sur cannux.ca."
-        }
+    TextSlide {
+        heading: qsTr("Canadian by default")
+        body: qsTr("Official time from the National Research Council, and CIRA Canadian Shield for DNS.")
+    }
+
+    TextSlide {
+        heading: qsTr("Safe out of the box")
+        body: qsTr("Security updates install themselves, a firewall blocks connections nothing asked for, and the kernel is hardened.")
+    }
+
+    TextSlide {
+        heading: qsTr("Built in the open")
+        body: qsTr("Cannux's own packages are built reproducibly from public code, and every decision is made in public. Join in at cannux.ca.")
     }
 
     function onActivate() {

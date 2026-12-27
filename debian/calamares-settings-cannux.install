@@ -1,4 +1,7 @@
 calamares/settings.conf etc/calamares/
 calamares/modules/*.conf etc/calamares/modules/
-calamares/branding/cannux/* etc/calamares/branding/cannux/
+calamares/branding/cannux/branding.desc etc/calamares/branding/cannux/
+calamares/branding/cannux/show.qml etc/calamares/branding/cannux/
+calamares/branding/cannux/*.png etc/calamares/branding/cannux/
+debian/build/lang/*.qm etc/calamares/branding/cannux/lang/
 scripts/* usr/lib/cannux-installer/

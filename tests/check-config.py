@@ -11,6 +11,7 @@ complete, and that every script the installer runs is in scripts/.
 """
 import re
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import jsonschema
@@ -136,7 +137,41 @@ def check_branding(settings):
     for key in ("productName", "versionedName", "bootloaderEntryName"):
         if not desc.get("strings", {}).get(key):
             error(f"branding.desc: strings/{key} is missing")
+    if isinstance(slideshow, str) and (folder / slideshow).is_file():
+        check_translations(folder, name, slideshow)
     print(f"ok: branding/{name}")
+
+
+def check_translations(folder, name, slideshow):
+    """Every qsTr() string in the slideshow must have a finished translation in each language
+    file, and the language files must not keep strings the slideshow no longer has."""
+    qml = (folder / slideshow).read_text(encoding="utf-8")
+    strings = {s.replace('\\"', '"') for s in re.findall(r'qsTr\(\s*"((?:[^"\\]|\\.)*)"\s*\)', qml)}
+    if not strings:
+        error(f"branding/{name}/{slideshow}: no text marked with qsTr(), so nothing can be translated")
+        return
+    context = Path(slideshow).stem
+    files = sorted((folder / "lang").glob(f"calamares-{name}_*.ts"))
+    if not files:
+        error(f"branding/{name}/lang/ has no translations (calamares-{name}_<language>.ts)")
+    for ts in files:
+        root = ET.parse(ts).getroot()
+        found = {}
+        for ctx in root.iter("context"):
+            if ctx.findtext("name") != context:
+                continue
+            for message in ctx.iter("message"):
+                translation = message.find("translation")
+                found[message.findtext("source")] = translation
+        for s in sorted(strings):
+            translation = found.get(s)
+            if translation is None:
+                error(f"{ts.name}: no translation for \"{s}\"")
+            elif not (translation.text or "").strip() or translation.get("type") in ("unfinished", "obsolete", "vanished"):
+                error(f"{ts.name}: the translation of \"{s}\" is not finished")
+        for s in sorted(set(found) - strings):
+            error(f"{ts.name}: \"{s}\" is no longer in {slideshow}; remove it")
+        print(f"ok: {ts.name} ({len(strings)} strings)")
 
 
 if __name__ == "__main__":

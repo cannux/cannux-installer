@@ -1,3 +1,15 @@
+cannux-installer (0.2.0) juniper; urgency=medium
+
+  * Show the slideshow in the language chosen on the installer's first page:
+    the text is in English, marked for translation, with the French in
+    branding/cannux/lang/calamares-cannux_fr.ts, compiled when the package
+    is built.
+  * Mention the kernel hardening, and say that Cannux builds its own
+    packages reproducibly, rather than every package.
+  * Check that every slideshow string has a finished French translation.
+
+ -- Cannux maintainers <maintainers@cannux.ca>  Sun, 27 Dec 2026 09:30:00 -0500
+
 cannux-installer (0.1.0) juniper; urgency=medium
 
   * First version: Calamares settings and branding for Cannux, with helper

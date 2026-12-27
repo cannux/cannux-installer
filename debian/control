@@ -2,7 +2,8 @@ Source: cannux-installer
 Section: admin
 Priority: optional
 Maintainer: Cannux maintainers <maintainers@cannux.ca>
-Build-Depends: debhelper-compat (= 13)
+Build-Depends: debhelper-compat (= 13),
+               qt6-l10n-tools
 Standards-Version: 4.7.2
 Rules-Requires-Root: no
 Homepage: https://cannux.ca/
