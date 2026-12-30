@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Install Cannux
+Name[fr]=Installer Cannux
+GenericName=Installer
+GenericName[fr]=Installateur
+Comment=Install Cannux on this computer
+Comment[fr]=Installer Cannux sur cet ordinateur
+Exec=/usr/lib/cannux-installer/install-cannux
+TryExec=calamares
+Icon=/etc/calamares/branding/cannux/icon.png
+Terminal=false
+Categories=System;
+Keywords=install;installer;calamares;cannux;
+Keywords[fr]=installer;installateur;calamares;cannux;
+StartupWMClass=calamares
+StartupNotify=true

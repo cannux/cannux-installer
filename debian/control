@@ -19,8 +19,10 @@ Depends: calamares (>= 3.3),
          grub2-common,
          grub-efi-amd64-bin,
          grub-pc-bin,
+         pkexec,
          rsync,
          squashfs-tools,
+         x11-xserver-utils,
          ${misc:Depends}
 Recommends: grub-efi-amd64-signed,
             shim-signed
@@ -36,5 +38,7 @@ Description: Cannux installer settings for Calamares
   * Nothing is sent outside the computer: no internet check, no location
     lookup, and the installation log is never uploaded.
  .
- The package removes itself, and the rest of the live session's tools,
- from the installed system.
+ In the live session, it adds "Install Cannux" to the menu and first on the
+ taskbar, and keeps the screen from locking during an installation. The
+ package removes itself, and the rest of the live session's tools, from the
+ installed system.

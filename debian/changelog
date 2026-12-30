@@ -1,3 +1,22 @@
+cannux-installer (0.3.0) juniper; urgency=medium
+
+  * Add the live session's launcher, for when the installer joins the
+    desktop image:
+    - install-cannux starts Calamares as root in the GNOME session, as
+      Debian's live images do: it lets root use the display through
+      Xwayland, runs it with pkexec, and sets the live system's /etc/fstab
+      aside while it runs, so partitioning isn't confused by it.
+    - "Install Cannux" in the menu (English and French), and first on the
+      taskbar.
+    - The screen doesn't lock or blank in the live session.
+    All of it goes away with the package, which the installer removes from
+    the installed system.
+  * Depend on pkexec and x11-xserver-utils (xhost).
+  * CI validates the menu entry, and compiles the GNOME settings against
+    Debian's schemas.
+
+ -- Torvos <torvos@torvos.ca>  Wed, 30 Dec 2026 09:00:00 -0500
+
 cannux-installer (0.2.0) juniper; urgency=medium
 
   * Show the slideshow in the language chosen on the installer's first page:

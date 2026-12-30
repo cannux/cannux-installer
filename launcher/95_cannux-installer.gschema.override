@@ -1,0 +1,15 @@
+# The live session's GNOME settings, on top of Cannux's (cannux-defaults' 90_cannux). They go away
+# with this package, which the installer removes from the installed system.
+
+# "Install Cannux" first on the taskbar, then Cannux's usual apps (keep in step with
+# cannux-defaults' settings/gnome/90_cannux.gschema.override).
+[org.gnome.shell]
+favorite-apps=['install-cannux.desktop', 'firefox-esr.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Terminal.desktop', 'org.gnome.Settings.desktop']
+
+# Don't lock the screen or blank it during an installation: the live user's password isn't one
+# people know.
+[org.gnome.desktop.lockdown]
+disable-lock-screen=true
+
+[org.gnome.desktop.session]
+idle-delay=0

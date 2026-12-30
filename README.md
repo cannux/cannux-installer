@@ -13,7 +13,7 @@
   <a href="https://cannux.ca/fr/">Français</a>
 </p>
 
-> **Status: groundwork.** The settings are checked against the schemas of the Calamares version Debian ships, and the helper scripts are tested, on every change. The installer isn't in the test images yet: Calamares needs a graphical desktop, so it is added to `cannux-live` once the default desktop is chosen (decision 0002). Until then, it hasn't installed a real system. The pictures are placeholders made from Tuque until the installer artwork is drawn.
+> **Status: being tested.** The settings are checked against the schemas of the Calamares version Debian ships, and the helper scripts are tested, on every change. The installer is in the desktop test image, as "Install Cannux", and is being tested on virtual machines; it isn't ready to install Cannux on a computer you rely on. The pictures are placeholders made from Tuque until the installer artwork is drawn.
 
 ## What it is
 
@@ -60,7 +60,7 @@ Calamares runs these steps in order once the person clicks Install. The `shellpr
 When the installer is added to the live image, the live image needs:
 
 - `calamares-settings-cannux`, which pulls in Calamares, `cryptsetup`, `cryptsetup-initramfs`, `efibootmgr` and the GRUB programs (`grub2-common`, `grub-efi-amd64-bin`, `grub-pc-bin`), plus the recommended `grub-efi-amd64-signed` and `shim-signed`.
-- A desktop session to run Calamares in, and a launcher for it (`pkexec calamares`).
+- A desktop session to run Calamares in. The package brings its own launcher, `install-cannux`, which runs Calamares as root in the GNOME session the way Debian's live images do (`xhost` for root, then `pkexec calamares`), and sets the live system's `/etc/fstab` aside while it runs. "Install Cannux" goes in the menu and first on the taskbar, and the screen doesn't lock during an installation. live-config lets the live user start it without a password.
 - So the installer works offline: `grub-efi-amd64`, `grub-efi-amd64-signed`, `shim-signed` and `grub-pc` in the live medium's package archive, through a `config/package-lists/*.list.binary` file. Without them, `bootloader-packages` uses the network, and without a network, GRUB is still installed but isn't re-installed when updated.
 - Its boot test still named `cannux-boot-check.service`, which the installer removes.
 
@@ -82,6 +82,7 @@ The **Build package** workflow runs both on every change, using the Calamares ve
 | `calamares/modules/` | Each step's settings | `/etc/calamares/modules/` |
 | `calamares/branding/cannux/` | Names, colours, pictures and the slideshow | `/etc/calamares/branding/cannux/` |
 | `scripts/` | Cannux's helper scripts | `/usr/lib/cannux-installer/` |
+| `launcher/` | The live session's launcher, menu entry and GNOME settings (taskbar, no screen lock) | `/usr/lib/cannux-installer/`, `/usr/share/applications/`, `/usr/share/glib-2.0/schemas/` |
 | `tests/` | The checks run by CI | not installed |
 
 Names, version and links in the branding come from `/etc/os-release`, set by Cannux's `base-files`, so they follow each release without editing.
@@ -116,7 +117,7 @@ Contributions are welcome. Please read the [contributing guide](https://github.c
 
 **cannux-installer** : L'installateur de Cannux : réglages, image de marque et scripts pour Calamares.
 
-> **État : travaux préparatoires.** Les réglages sont vérifiés selon les schémas de la version de Calamares fournie par Debian, et les scripts sont testés, à chaque modification. L'installateur n'est pas encore dans les images de test : Calamares a besoin d'un bureau graphique; il sera donc ajouté à `cannux-live` une fois le bureau par défaut choisi (décision 0002). D'ici là, il n'a pas encore installé de vrai système. Les images sont provisoires, tirées de Tuque, en attendant les illustrations de l'installateur.
+> **État : en test.** Les réglages sont vérifiés selon les schémas de la version de Calamares fournie par Debian, et les scripts sont testés, à chaque modification. L'installateur fait partie de l'image de test de bureau, sous le nom « Installer Cannux », et il est testé sur des machines virtuelles; il n'est pas encore prêt pour installer Cannux sur un ordinateur dont vous dépendez. Les images sont provisoires, tirées de Tuque, en attendant les illustrations de l'installateur.
 
 #### Description
 
@@ -141,7 +142,7 @@ Le diaporama affiché pendant l'installation (`calamares/branding/cannux/show.qm
 
 #### Ce que cannux-live doit fournir
 
-Le paquet `calamares-settings-cannux` (qui installe Calamares, `cryptsetup-initramfs` et les programmes GRUB), un bureau pour lancer Calamares, et, pour installer sans réseau, les paquets `grub-efi-amd64`, `grub-efi-amd64-signed`, `shim-signed` et `grub-pc` dans l'archive de paquets du support live (`config/package-lists/*.list.binary`).
+Le paquet `calamares-settings-cannux` (qui installe Calamares, `cryptsetup-initramfs` et les programmes GRUB), et un bureau pour lancer Calamares. Le paquet fournit son propre lanceur, `install-cannux`, qui lance Calamares comme Debian le fait dans ses images live, ajoute « Installer Cannux » au menu et en premier dans la barre des tâches, et empêche le verrouillage de l'écran pendant l'installation. Il faut aussi, pour installer sans réseau, les paquets `grub-efi-amd64`, `grub-efi-amd64-signed`, `shim-signed` et `grub-pc` dans l'archive de paquets du support live (`config/package-lists/*.list.binary`).
 
 #### Contribuer
 

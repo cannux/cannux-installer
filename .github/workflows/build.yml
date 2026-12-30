@@ -27,13 +27,25 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             build-essential devscripts equivs lintian shellcheck git ca-certificates \
-            python3-yaml python3-jsonschema
+            python3-yaml python3-jsonschema desktop-file-utils libglib2.0-bin \
+            gnome-shell-common gsettings-desktop-schemas
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Shellcheck
-        run: shellcheck scripts/* tests/test-scripts.sh
+        run: shellcheck scripts/* launcher/install-cannux tests/test-scripts.sh
+
+      - name: Check the launcher and the live session's GNOME settings
+        run: |
+          desktop-file-validate launcher/install-cannux.desktop
+          # Compile the settings against Debian's GNOME schemas, as glib does when the package is
+          # installed; --strict fails on any unknown key or wrong type.
+          schemas=$(mktemp -d)
+          cp /usr/share/glib-2.0/schemas/*.xml launcher/95_cannux-installer.gschema.override "$schemas"/
+          glib-compile-schemas --strict --targetdir="$schemas" "$schemas"
+          GSETTINGS_SCHEMA_DIR=$schemas GSETTINGS_BACKEND=memory gsettings get org.gnome.shell favorite-apps \
+            | grep -q "^\['install-cannux.desktop'"
 
       - name: Test the helper scripts
         run: sh tests/test-scripts.sh

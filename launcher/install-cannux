@@ -1,0 +1,25 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Starts the Cannux installer from the live session, as Debian's live images do
+# (calamares-install-debian).
+
+# The live system's /etc/fstab describes the live session's overlay, which confuses Calamares'
+# partitioning, so it is set aside while the installer runs. The installed system gets its own,
+# written by the installer. The live user can use sudo without a password.
+fstab_moved=false
+if [ -e /etc/fstab ] && sudo -n mv /etc/fstab /etc/fstab.cannux-installer 2>/dev/null; then
+    fstab_moved=true
+fi
+
+# Calamares runs as root, in the live session's display through Xwayland, so root needs
+# permission to use it for as long as the installer is open.
+xhost +si:localuser:root >/dev/null
+status=0
+pkexec calamares "$@" || status=$?
+xhost -si:localuser:root >/dev/null
+
+if [ "$fstab_moved" = true ]; then
+    sudo -n mv /etc/fstab.cannux-installer /etc/fstab
+fi
+exit "$status"

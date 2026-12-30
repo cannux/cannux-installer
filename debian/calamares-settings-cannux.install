@@ -5,3 +5,6 @@ calamares/branding/cannux/show.qml etc/calamares/branding/cannux/
 calamares/branding/cannux/*.png etc/calamares/branding/cannux/
 debian/build/lang/*.qm etc/calamares/branding/cannux/lang/
 scripts/* usr/lib/cannux-installer/
+launcher/install-cannux usr/lib/cannux-installer/
+launcher/install-cannux.desktop usr/share/applications/
+launcher/95_cannux-installer.gschema.override usr/share/glib-2.0/schemas/
