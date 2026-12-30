@@ -48,6 +48,7 @@ Calamares runs these steps in order once the person clicks Install. The `shellpr
 | `unpackfs` | Copies the live system (`live/filesystem.squashfs` on the live medium). |
 | `machineid`, `fstab`, `locale`, `keyboard`, `localecfg`, `luksbootkeyfile`, `users`, `hwclock` | Sets up the new system. |
 | `shellprocess@cannux-kernel` | `copy-kernel`: makes sure the kernel is in the new system's `/boot`, from the live medium if needed. |
+| `shellprocess@cannux-keep` | Marks the disk encryption tools and GRUB programs as wanted, so removing the installer in the next step doesn't remove them with it. |
 | `packages` | Removes the live session's tools. Nothing is downloaded. |
 | `shellprocess@cannux-cleanup` | Removes the live image's boot test, which would otherwise report a failure on every start. |
 | `shellprocess@cannux-encryption` | `encryption-keyfile`: when the disk is encrypted, lets the initramfs use the key file, so the passphrase is asked once. |

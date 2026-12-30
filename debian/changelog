@@ -1,3 +1,17 @@
+cannux-installer (0.3.1) juniper; urgency=medium
+
+  * Keep the packages the installed system needs when the installer removes
+    the live session's tools. cryptsetup, cryptsetup-initramfs, efibootmgr
+    and the GRUB programs are in the live image only as dependencies of
+    calamares-settings-cannux, so removing it removed them too, and an
+    encrypted installation failed ("cryptsetup-initramfs isn't installed").
+    A new step, shellprocess@cannux-keep, marks them as installed on purpose
+    first.
+  * tests/check-config.py checks that the step runs before the removal and
+    keeps every package the later steps need.
+
+ -- Torvos <torvos@torvos.ca>  Wed, 30 Dec 2026 09:20:00 -0500
+
 cannux-installer (0.3.0) juniper; urgency=medium
 
   * Add the live session's launcher, for when the installer joins the

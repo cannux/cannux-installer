@@ -82,10 +82,39 @@ def main():
             error(f"modules/{path.name} isn't used by any step in settings.conf")
 
     check_branding(settings)
+    check_kept_packages(settings)
 
     if errors:
         sys.exit(f"{len(errors)} problem(s) found.")
     print("All Calamares settings are valid.")
+
+
+# Packages the installed system needs, which the live image has only as dependencies of
+# calamares-settings-cannux: the packages step removes that package, and apt would remove these
+# with it, so shellprocess@cannux-keep must mark them as wanted first.
+NEEDED_AFTER_REMOVAL = {
+    "cryptsetup", "cryptsetup-initramfs",              # unlocking an encrypted disk at boot
+    "efibootmgr", "grub2-common", "grub-efi-amd64-bin", "grub-pc-bin",  # the boot loader steps
+}
+
+
+def check_kept_packages(settings):
+    exec_steps = [step for phase in settings["sequence"] if "exec" in phase for step in phase["exec"]]
+    keep, removal = "shellprocess@cannux-keep", "packages"
+    if keep not in exec_steps or removal not in exec_steps:
+        error(f"settings.conf: {keep} and {removal} must both be in the exec sequence")
+        return
+    if exec_steps.index(keep) > exec_steps.index(removal):
+        error(f"settings.conf: {keep} must run before {removal}, which removes the live session's tools")
+    script = " ".join(load(MODULES / "shellprocess-cannux-keep.conf").get("script", []))
+    kept = set(script.split()) - {"apt-mark", "manual"}
+    for pkg in sorted(NEEDED_AFTER_REMOVAL - kept):
+        error(f"shellprocess-cannux-keep.conf: {pkg} isn't kept, so removing the live tools would remove it")
+    control = (REPO / "debian" / "control").read_text(encoding="utf-8")
+    depends = re.search(r"^Depends:(.*?)(?=^\S)", control, re.M | re.S).group(1)
+    depends = {d.strip().split()[0] for d in depends.replace("\n", " ").split(",") if d.strip()}
+    for pkg in sorted(kept - depends):
+        error(f"shellprocess-cannux-keep.conf: {pkg} isn't a dependency of calamares-settings-cannux, so it may not be installed")
 
 
 def check_module(calamares, module, path):
