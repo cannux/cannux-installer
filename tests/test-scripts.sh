@@ -200,6 +200,23 @@ if sh "$here/scripts/account-picture" "$work/root" >/dev/null && [ "$(cat "$work
     pass "account-picture changes nothing without Cannux's picture"
 else fail "account-picture changes nothing without Cannux's picture"; fi
 
+# install-cannux-on-request, with a stand-in for the installer launcher's exec: the script is
+# copied with its exec line pointing at a file that records it ran.
+sed "s|exec /usr/lib/cannux-installer/install-cannux|echo opened >> $work/opened|" \
+    "$here/launcher/install-cannux-on-request" > "$work/on-request"
+run_on_request() {
+    printf '%s\n' "$1" > "$work/cmdline"
+    CANNUX_CMDLINE="$work/cmdline" XDG_RUNTIME_DIR="$work/runtime" sh "$work/on-request"
+}
+rm -rf "$work/runtime" "$work/opened"; mkdir -p "$work/runtime"
+run_on_request "boot=live components quiet splash"
+if [ ! -e "$work/opened" ]; then pass "install-cannux-on-request does nothing for Try Cannux"
+else fail "install-cannux-on-request does nothing for Try Cannux"; fi
+run_on_request "boot=live components quiet splash cannux.install"
+run_on_request "boot=live components quiet splash cannux.install"
+if [ "$(wc -l < "$work/opened" 2>/dev/null)" -eq 1 ]; then pass "install-cannux-on-request opens the installer once for Install Cannux"
+else fail "install-cannux-on-request opens the installer once for Install Cannux"; fi
+
 if [ "$failures" -ne 0 ]; then
     echo "$failures test(s) failed."
     exit 1

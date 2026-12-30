@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Install Cannux when chosen at boot
+Name[fr]=Installer Cannux si choisi au démarrage
+Comment=Opens the installer when the live system was started with "Install Cannux"
+Comment[fr]=Ouvre l'installateur quand le système live a été démarré avec « Installer Cannux »
+Exec=/usr/lib/cannux-installer/install-cannux-on-request
+NoDisplay=true
+OnlyShowIn=GNOME;
+X-GNOME-Autostart-Delay=3

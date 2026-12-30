@@ -1,0 +1,16 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Started with the live session (/etc/xdg/autostart). Opens the installer when the live system
+# was started with "Install Cannux" from the boot menu, which adds cannux.install to the kernel
+# command line (cannux-live's 0700-cannux-boot-menu). "Try Cannux" starts the session without it.
+
+CMDLINE=${CANNUX_CMDLINE:-/proc/cmdline}
+tr ' ' '\n' < "$CMDLINE" | grep -qx cannux.install || exit 0
+
+# Once per boot, in case the person logs out of the live session and back in.
+flag=${XDG_RUNTIME_DIR:-/tmp}/cannux-installer-opened
+[ ! -e "$flag" ] || exit 0
+: > "$flag"
+
+exec /usr/lib/cannux-installer/install-cannux

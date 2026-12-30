@@ -34,11 +34,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Shellcheck
-        run: shellcheck scripts/* launcher/install-cannux tests/test-scripts.sh
+        run: shellcheck scripts/* launcher/install-cannux launcher/install-cannux-on-request tests/test-scripts.sh
 
       - name: Check the launcher and the live session's GNOME settings
         run: |
-          desktop-file-validate launcher/install-cannux.desktop
+          desktop-file-validate launcher/install-cannux.desktop launcher/install-cannux-on-request.desktop
           # Compile the settings against Debian's GNOME schemas, as glib does when the package is
           # installed; --strict fails on any unknown key or wrong type.
           schemas=$(mktemp -d)

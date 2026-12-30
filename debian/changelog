@@ -1,3 +1,13 @@
+cannux-installer (0.3.3) juniper; urgency=medium
+
+  * Open the installer straight away when the live system was started with
+    "Install Cannux" from the boot menu (cannux.install on the kernel
+    command line): install-cannux-on-request, started with the GNOME session
+    from /etc/xdg/autostart, once per boot. Like the rest of the live
+    session's tools, it goes away with the package on the installed system.
+
+ -- Torvos <torvos@torvos.ca>  Wed, 30 Dec 2026 15:00:00 -0500
+
 cannux-installer (0.3.2) juniper; urgency=medium
 
   * Encrypt with LUKS2 and give /boot its own unencrypted partition

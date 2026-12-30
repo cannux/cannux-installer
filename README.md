@@ -85,7 +85,7 @@ The **Build package** workflow runs both on every change, using the Calamares ve
 | `calamares/modules/` | Each step's settings | `/etc/calamares/modules/` |
 | `calamares/branding/cannux/` | Names, colours, pictures and the slideshow | `/etc/calamares/branding/cannux/` |
 | `scripts/` | Cannux's helper scripts | `/usr/lib/cannux-installer/` |
-| `launcher/` | The live session's launcher, menu entry and GNOME settings (taskbar, no screen lock) | `/usr/lib/cannux-installer/`, `/usr/share/applications/`, `/usr/share/glib-2.0/schemas/` |
+| `launcher/` | The live session's launcher, menu entry, GNOME settings (taskbar, no screen lock), and the autostart entry that opens the installer when "Install Cannux" was chosen in the boot menu | `/usr/lib/cannux-installer/`, `/usr/share/applications/`, `/usr/share/glib-2.0/schemas/`, `/etc/xdg/autostart/` |
 | `tests/` | The checks run by CI | not installed |
 
 Names, version and links in the branding come from `/etc/os-release`, set by Cannux's `base-files`, so they follow each release without editing.
