@@ -143,6 +143,63 @@ if sh "$here/scripts/encryption-keyfile" "$work/root" >/dev/null 2>&1; then
     fail "encryption-keyfile fails when cryptsetup-initramfs is missing"
 else pass "encryption-keyfile fails when cryptsetup-initramfs is missing"; fi
 
+# check-boot-layout, with stand-ins for findmnt (which device a folder is on, from STUB_ROOT_DEV
+# and STUB_BOOT_DEV) and lsblk (the device types under a device, from STUB_CRYPT: the devices
+# that are encrypted, separated by spaces).
+cat > "$work/bin/findmnt" <<'STUB'
+#!/bin/sh
+for target; do :; done
+case "$target" in
+    */boot) echo "${STUB_BOOT_DEV:-$STUB_ROOT_DEV}" ;;
+    *) echo "$STUB_ROOT_DEV" ;;
+esac
+STUB
+cat > "$work/bin/lsblk" <<'STUB'
+#!/bin/sh
+for dev; do :; done
+case " $STUB_CRYPT " in
+    *" $dev "*) printf 'crypt\npart\ndisk\n' ;;
+    *) printf 'part\ndisk\n' ;;
+esac
+STUB
+chmod +x "$work/bin/findmnt" "$work/bin/lsblk"
+
+check_layout() { sh "$here/scripts/check-boot-layout" "$work/root" >/dev/null 2>&1; }
+
+if STUB_ROOT_DEV=/dev/vda2 STUB_CRYPT="" check_layout; then
+    pass "check-boot-layout accepts an unencrypted system without a separate /boot"
+else fail "check-boot-layout accepts an unencrypted system without a separate /boot"; fi
+
+if STUB_ROOT_DEV=/dev/mapper/luks-1 STUB_BOOT_DEV=/dev/vda1 STUB_CRYPT=/dev/mapper/luks-1 check_layout; then
+    pass "check-boot-layout accepts an encrypted system with its own /boot"
+else fail "check-boot-layout accepts an encrypted system with its own /boot"; fi
+
+if STUB_ROOT_DEV=/dev/mapper/luks-1 STUB_CRYPT=/dev/mapper/luks-1 check_layout; then
+    fail "check-boot-layout stops an encrypted system without a separate /boot"
+else pass "check-boot-layout stops an encrypted system without a separate /boot"; fi
+
+if STUB_ROOT_DEV=/dev/mapper/luks-1 STUB_BOOT_DEV=/dev/mapper/luks-2 STUB_CRYPT="/dev/mapper/luks-1 /dev/mapper/luks-2" check_layout; then
+    fail "check-boot-layout stops an encrypted /boot"
+else pass "check-boot-layout stops an encrypted /boot"; fi
+
+# account-picture
+new_root
+mkdir -p "$work/root/etc/skel" "$work/root/usr/share/pixmaps/faces" "$work/root/home/ada" "$work/root/home/bob"
+echo debian > "$work/root/etc/skel/.face"
+echo tuque > "$work/root/usr/share/pixmaps/faces/cannux-tuque.png"
+echo debian > "$work/root/home/ada/.face"
+echo mine > "$work/root/home/bob/.face"
+if sh "$here/scripts/account-picture" "$work/root" >/dev/null \
+   && [ "$(cat "$work/root/home/ada/.face")" = tuque ] && [ "$(cat "$work/root/home/bob/.face")" = mine ]; then
+    pass "account-picture replaces Debian's picture and keeps one chosen by the person"
+else fail "account-picture replaces Debian's picture and keeps one chosen by the person"; fi
+
+rm "$work/root/usr/share/pixmaps/faces/cannux-tuque.png"
+echo debian > "$work/root/home/ada/.face"
+if sh "$here/scripts/account-picture" "$work/root" >/dev/null && [ "$(cat "$work/root/home/ada/.face")" = debian ]; then
+    pass "account-picture changes nothing without Cannux's picture"
+else fail "account-picture changes nothing without Cannux's picture"; fi
+
 if [ "$failures" -ne 0 ]; then
     echo "$failures test(s) failed."
     exit 1

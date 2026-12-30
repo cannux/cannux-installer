@@ -25,9 +25,9 @@
 | --- | --- |
 | **Language** | English or French. The time zone defaults to Toronto, and people pick theirs on the map. |
 | **Keyboard** | Every layout, including Canadian French and Canadian Multilingual. |
-| **Disk** | Nothing is chosen until the person picks: erase the disk, install alongside, or partition by hand. Fresh installs use ext4 with a swap file. |
-| **Encryption** | Ticked by default; people untick it to opt out. LUKS1, so GRUB can unlock it, and the passphrase is asked once at boot. |
-| **Account** | The person's account can use `sudo`. The root account stays locked, as on Debian when no root password is given. Passwords need at least 8 characters. |
+| **Disk** | Nothing is chosen until the person picks: erase the disk, install alongside, or partition by hand. Fresh installs get a 1 GB `/boot` partition and the rest for the system, ext4 with a swap file. |
+| **Encryption** | Ticked by default; people untick it to opt out. LUKS2, which protects the passphrase with Argon2, and the passphrase is asked once, on Tuque's boot screen. `/boot` holds only the kernel and initramfs and isn't encrypted, because GRUB can't unlock LUKS2 (decision 0011). With manual partitioning, an encrypted system needs its own `/boot` partition; the installer checks before copying anything. |
+| **Account** | The person's account can use `sudo`. The root account stays locked, as on Debian when no root password is given. Passwords need at least 8 characters. "Log in automatically" skips the login screen. |
 | **Boot loader** | GRUB, for EFI computers (with Secure Boot, through Debian's signed shim and GRUB) and BIOS computers. |
 
 **Nothing is sent outside the computer.** There is no internet check, no online location lookup, and the installation log is never uploaded (Calamares can send it to a public paste service; Cannux turns that off). The installer works without a network.
@@ -45,13 +45,15 @@ Calamares runs these steps in order once the person clicks Install. The `shellpr
 | Step | What it does |
 | --- | --- |
 | `partition`, `mount` | Prepares and mounts the disk. |
+| `shellprocess@cannux-boot-layout` | `check-boot-layout`: stops, before anything is copied, if the system is encrypted but `/boot` isn't a separate unencrypted partition, which only manual partitioning can lead to. |
 | `unpackfs` | Copies the live system (`live/filesystem.squashfs` on the live medium). |
-| `machineid`, `fstab`, `locale`, `keyboard`, `localecfg`, `luksbootkeyfile`, `users`, `hwclock` | Sets up the new system. |
+| `machineid`, `fstab`, `locale`, `keyboard`, `localecfg`, `luksbootkeyfile`, `users`, `displaymanager`, `hwclock` | Sets up the new system. `displaymanager` writes GDM's automatic login, if chosen. `luksbootkeyfile` adds nothing when `/boot` is separate. |
+| `shellprocess@cannux-account-picture` | `account-picture`: gives the new account Tuque's picture instead of Debian's. |
 | `shellprocess@cannux-kernel` | `copy-kernel`: makes sure the kernel is in the new system's `/boot`, from the live medium if needed. |
 | `shellprocess@cannux-keep` | Marks the disk encryption tools and GRUB programs as wanted, so removing the installer in the next step doesn't remove them with it. |
 | `packages` | Removes the live session's tools. Nothing is downloaded. |
 | `shellprocess@cannux-cleanup` | Removes the live image's boot test, which would otherwise report a failure on every start. |
-| `shellprocess@cannux-encryption` | `encryption-keyfile`: when the disk is encrypted, lets the initramfs use the key file, so the passphrase is asked once. |
+| `shellprocess@cannux-encryption` | `encryption-keyfile`: if a key file was added (an encrypted system with `/boot` inside it), lets the initramfs use it. With the default layout there is none, and it does nothing. |
 | `initramfscfg`, `initramfs` | Builds the initramfs. |
 | `shellprocess@cannux-bootloader-packages` | `bootloader-packages`: installs the GRUB packages that match the computer (EFI or BIOS), from the live medium's package archive if it has one, otherwise from the network. |
 | `grubcfg`, `bootloader`, `umount` | Installs GRUB and finishes. |
@@ -128,9 +130,9 @@ Contributions are welcome. Please read the [contributing guide](https://github.c
 
 - **Langue :** anglais ou français. Le fuseau horaire est Toronto par défaut; chacun choisit le sien sur la carte.
 - **Clavier :** toutes les dispositions, y compris canadienne-française et canadienne multilingue.
-- **Disque :** rien n'est choisi d'avance : effacer le disque, installer à côté, ou partitionner à la main. Les nouvelles installations utilisent ext4 avec un fichier d'échange.
-- **Chiffrement :** coché par défaut; on le décoche pour s'en passer. LUKS1, pour que GRUB puisse le déverrouiller; la phrase de passe est demandée une seule fois au démarrage.
-- **Compte :** le compte de la personne peut utiliser `sudo`; le compte root reste verrouillé, comme sur Debian sans mot de passe root. Les mots de passe ont au moins 8 caractères.
+- **Disque :** rien n'est choisi d'avance : effacer le disque, installer à côté, ou partitionner à la main. Les nouvelles installations ont une partition `/boot` de 1 Go et le reste pour le système, en ext4 avec un fichier d'échange.
+- **Chiffrement :** coché par défaut; on le décoche pour s'en passer. LUKS2, qui protège la phrase de passe avec Argon2; elle est demandée une seule fois, sur l'écran de démarrage de Tuque. `/boot` ne contient que le noyau et l'initramfs et n'est pas chiffré, parce que GRUB ne peut pas déverrouiller LUKS2 (décision 0011). En partitionnement manuel, un système chiffré a besoin de sa propre partition `/boot`; l'installateur le vérifie avant de copier quoi que ce soit.
+- **Compte :** le compte de la personne peut utiliser `sudo`; le compte root reste verrouillé, comme sur Debian sans mot de passe root. Les mots de passe ont au moins 8 caractères. « Me connecter automatiquement » évite l'écran de connexion.
 - **Chargeur d'amorçage :** GRUB, pour les ordinateurs EFI (avec le démarrage sécurisé, grâce au shim et au GRUB signés de Debian) et BIOS.
 
 **Rien n'est envoyé hors de l'ordinateur :** aucune vérification Internet, aucune recherche de position en ligne, et le journal d'installation n'est jamais téléversé. L'installateur fonctionne sans réseau. Le système installé ne garde aucun outil de la session live.

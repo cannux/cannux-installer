@@ -32,8 +32,8 @@ Description: Cannux installer settings for Calamares
  .
   * English or French, with the time zone defaulting to Toronto and no
     online location lookup.
-  * ext4 with a swap file, and disk encryption ticked by default (LUKS1,
-    unlocked once at boot).
+  * ext4 with a swap file, and disk encryption ticked by default (LUKS2,
+    with a separate /boot, unlocked once on the boot screen).
   * GRUB for EFI computers, with Secure Boot, and BIOS computers.
   * Nothing is sent outside the computer: no internet check, no location
     lookup, and the installation log is never uploaded.

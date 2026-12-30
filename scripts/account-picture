@@ -1,0 +1,30 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# account-picture ROOT
+#
+# Run by Calamares (shellprocess@cannux-account-picture) once the accounts exist. New accounts get
+# Debian's picture, /etc/skel/.face from desktop-base; this gives the accounts the installer
+# created Tuque instead (cannux-artwork's /usr/share/pixmaps/faces/cannux-tuque.png). Pictures
+# people chose themselves, which differ from Debian's, are left alone.
+set -eu
+
+root=${1:?usage: account-picture ROOT}
+tuque=$root/usr/share/pixmaps/faces/cannux-tuque.png
+debian=$root/etc/skel/.face
+
+if [ ! -f "$tuque" ] || [ ! -f "$debian" ]; then
+    echo "No account picture to change."
+    exit 0
+fi
+
+for home in "$root"/home/*/; do
+    face=${home}.face
+    { [ -f "$face" ] && cmp -s "$face" "$debian"; } || continue
+    owner=$(stat -c %u:%g "$home")
+    rm -f "$face"
+    cp "$tuque" "$face"
+    chown "$owner" "$face"
+    chmod 644 "$face"
+    echo "Gave $(basename "$home") Tuque's picture."
+done

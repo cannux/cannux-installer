@@ -1,0 +1,38 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# check-boot-layout ROOT
+#
+# Run by Calamares (shellprocess@cannux-boot-layout) once the new system's partitions are mounted
+# under ROOT, before anything is copied. The installer encrypts with LUKS2, which GRUB can't
+# unlock, so an encrypted system needs /boot on a partition of its own that isn't encrypted
+# (decision 0011). The automatic layouts always have one; manual partitioning might not.
+set -eu
+
+root=${1:?usage: check-boot-layout ROOT}
+
+source_of() { findmnt -n -o SOURCE --target "$1"; }
+encrypted() {
+    # The device, or one it sits on (such as LVM on LUKS), is a dm-crypt device.
+    lsblk -n -s -o TYPE "$1" 2>/dev/null | grep -qx crypt
+}
+
+root_dev=$(source_of "$root")
+if ! encrypted "$root_dev"; then
+    echo "The system isn't encrypted: any layout works."
+    exit 0
+fi
+
+boot_dev=$(source_of "$root/boot")
+if [ "$boot_dev" = "$root_dev" ]; then
+    echo "error: the system is encrypted, but /boot isn't a separate partition, so the computer" >&2
+    echo "couldn't start: the boot loader can't open the encrypted system to find it. Go back and" >&2
+    echo "add an unencrypted ext4 partition of 1 GB for /boot, or use \"Erase disk\"." >&2
+    exit 1
+fi
+if encrypted "$boot_dev"; then
+    echo "error: /boot is encrypted, so the boot loader couldn't read it and the computer" >&2
+    echo "couldn't start. Make /boot an unencrypted partition." >&2
+    exit 1
+fi
+echo "The system is encrypted, with /boot on its own partition ($boot_dev)."
