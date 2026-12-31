@@ -1,3 +1,17 @@
+cannux-installer (0.3.4) juniper; urgency=medium
+
+  * Depend on the tools for every file system the installer creates:
+    dosfstools (the FAT32 EFI system partition), e2fsprogs, btrfs-progs and
+    xfsprogs. An EFI install failed creating the EFI system partition,
+    because mkfs.fat wasn't in the live image; BIOS installs, which have no
+    such partition, didn't need it. Btrfs and XFS would have failed too.
+  * Keep them on the installed system, which checks its disks with them at
+    boot.
+  * tests/check-config.py checks that every file system the installer offers
+    has its tools among the package's dependencies.
+
+ -- Torvos <torvos@torvos.ca>  Thu, 31 Dec 2026 09:50:00 -0500
+
 cannux-installer (0.3.3) juniper; urgency=medium
 
   * Open the installer straight away when the live system was started with

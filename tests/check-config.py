@@ -83,6 +83,7 @@ def main():
 
     check_branding(settings)
     check_kept_packages(settings)
+    check_filesystem_tools()
 
     if errors:
         sys.exit(f"{len(errors)} problem(s) found.")
@@ -94,6 +95,7 @@ def main():
 # with it, so shellprocess@cannux-keep must mark them as wanted first.
 NEEDED_AFTER_REMOVAL = {
     "cryptsetup", "cryptsetup-initramfs",              # unlocking an encrypted disk at boot
+    "dosfstools", "e2fsprogs", "btrfs-progs", "xfsprogs",  # checking the disks at boot
     "efibootmgr", "grub2-common", "grub-efi-amd64-bin", "grub-pc-bin",  # the boot loader steps
 }
 
@@ -115,6 +117,30 @@ def check_kept_packages(settings):
     depends = {d.strip().split()[0] for d in depends.replace("\n", " ").split(",") if d.strip()}
     for pkg in sorted(kept - depends):
         error(f"shellprocess-cannux-keep.conf: {pkg} isn't a dependency of calamares-settings-cannux, so it may not be installed")
+
+
+# The package with the tools that create (and check) each file system the installer can make.
+FILESYSTEM_TOOLS = {"ext4": "e2fsprogs", "btrfs": "btrfs-progs", "xfs": "xfsprogs",
+                    "fat32": "dosfstools", "vfat": "dosfstools"}
+
+
+def check_filesystem_tools():
+    """Every file system the installer can create needs its tools in the live image: Calamares
+    formats with them, and fails at that step without them (as an EFI install did without
+    dosfstools)."""
+    partition = load(MODULES / "partition.conf")
+    wanted = set(partition.get("availableFileSystemTypes", [])) | {partition.get("defaultFileSystemType")}
+    wanted |= {"fat32"}  # the EFI system partition
+    wanted |= {entry.get("filesystem") for entry in partition.get("partitionLayout", [])} - {"unknown", None}
+    control = (REPO / "debian" / "control").read_text(encoding="utf-8")
+    depends = re.search(r"^Depends:(.*?)(?=^\S)", control, re.M | re.S).group(1)
+    depends = {d.strip().split()[0] for d in depends.replace("\n", " ").split(",") if d.strip()}
+    for fs in sorted(f for f in wanted if f):
+        tool = FILESYSTEM_TOOLS.get(fs)
+        if tool is None:
+            error(f"partition.conf: no known tools package for the {fs} file system; add it to FILESYSTEM_TOOLS")
+        elif tool not in depends:
+            error(f"partition.conf offers {fs}, but its tools ({tool}) aren't a dependency, so formatting would fail")
 
 
 def check_module(calamares, module, path):
