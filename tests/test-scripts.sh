@@ -200,6 +200,34 @@ if sh "$here/scripts/account-picture" "$work/root" >/dev/null && [ "$(cat "$work
     pass "account-picture changes nothing without Cannux's picture"
 else fail "account-picture changes nothing without Cannux's picture"; fi
 
+# efi-fallback
+new_root
+mkdir -p "$work/root/boot/efi/EFI/debian" "$work/root/boot/efi/EFI/BOOT" "$work/efi"
+echo shim > "$work/root/boot/efi/EFI/debian/shimx64.efi"
+echo grub > "$work/root/boot/efi/EFI/debian/grubx64.efi"
+echo mok > "$work/root/boot/efi/EFI/debian/mmx64.efi"
+echo unsigned-grub > "$work/root/boot/efi/EFI/BOOT/BOOTX64.EFI"
+: > "$STUB_LOG"
+if CANNUX_EFI_DIR="$work/efi" sh "$here/scripts/efi-fallback" "$work/root" >/dev/null \
+   && [ "$(cat "$work/root/boot/efi/EFI/BOOT/BOOTX64.EFI")" = shim ] \
+   && [ "$(cat "$work/root/boot/efi/EFI/BOOT/grubx64.efi")" = grub ] \
+   && [ "$(cat "$work/root/boot/efi/EFI/BOOT/mmx64.efi")" = mok ] \
+   && grep -q "chroot debconf-set-selections" "$STUB_LOG"; then
+    pass "efi-fallback puts shim, GRUB and MokManager at the fallback path and keeps them updated"
+else fail "efi-fallback puts shim, GRUB and MokManager at the fallback path and keeps them updated"; fi
+
+rm "$work/root/boot/efi/EFI/debian/shimx64.efi"
+echo unsigned-grub > "$work/root/boot/efi/EFI/BOOT/BOOTX64.EFI"
+if CANNUX_EFI_DIR="$work/efi" sh "$here/scripts/efi-fallback" "$work/root" >/dev/null 2>&1 \
+   && [ "$(cat "$work/root/boot/efi/EFI/BOOT/BOOTX64.EFI")" = unsigned-grub ]; then
+    pass "efi-fallback leaves the fallback alone without shim"
+else fail "efi-fallback leaves the fallback alone without shim"; fi
+
+if CANNUX_EFI_DIR="$work/no-efi" sh "$here/scripts/efi-fallback" "$work/root" >/dev/null \
+   && [ "$(cat "$work/root/boot/efi/EFI/BOOT/BOOTX64.EFI")" = unsigned-grub ]; then
+    pass "efi-fallback does nothing on BIOS computers"
+else fail "efi-fallback does nothing on BIOS computers"; fi
+
 # install-cannux-on-request, with a stand-in for the installer launcher's exec: the script is
 # copied with its exec line pointing at a file that records it ran.
 sed "s|exec /usr/lib/cannux-installer/install-cannux|echo opened >> $work/opened|" \

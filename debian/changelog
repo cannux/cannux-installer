@@ -1,3 +1,16 @@
+cannux-installer (0.3.5) juniper; urgency=medium
+
+  * New step, shellprocess@cannux-efi-fallback (efi-fallback): on EFI
+    computers, puts Debian's signed shim, GRUB and MokManager at the EFI
+    fallback path (EFI/BOOT/BOOTX64.EFI) after Calamares installs GRUB, and
+    sets grub2/force_efi_extra_removable so GRUB's packages keep the copy up
+    to date. Calamares put GRUB there, which the firmware can't check against
+    Microsoft's keys, so with Secure Boot on, an installed system with no
+    boot entry for it (a new or reset firmware, a moved disk) didn't start
+    ("Access Denied").
+
+ -- Torvos <torvos@torvos.ca>  Fri, 01 Jan 2027 10:00:00 -0500
+
 cannux-installer (0.3.4) juniper; urgency=medium
 
   * Depend on the tools for every file system the installer creates:

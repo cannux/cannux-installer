@@ -1,0 +1,47 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# efi-fallback ROOT
+#
+# Run by Calamares (shellprocess@cannux-efi-fallback) after it installs GRUB. Makes the EFI
+# fallback boot loader, EFI/BOOT/BOOTX64.EFI, work with Secure Boot.
+#
+# A computer starts the fallback when it has no boot entry for the system: a new or reset
+# firmware, a disk moved to another computer, some firmware that forgets entries. Calamares
+# copies GRUB there, but with Secure Boot on the firmware only starts programs signed by
+# Microsoft's key, which is shim, not GRUB: the fallback was refused ("Access Denied") and the
+# computer didn't start. This puts Debian's signed shim there, with the signed GRUB and
+# MokManager next to it, as Debian's own "extra removable" layout does. GRUB still reads its
+# settings from EFI/debian, where Debian's signed GRUB looks for them.
+#
+# It also tells the GRUB packages to keep this copy (grub2/force_efi_extra_removable), so it's
+# updated with GRUB and shim instead of going stale.
+#
+# Does nothing on BIOS computers, or if shim isn't installed (GRUB's packages couldn't be
+# installed; Calamares's own fallback is then left as it is).
+set -eu
+
+root=${1:?usage: efi-fallback ROOT}
+efi_dir=${CANNUX_EFI_DIR:-/sys/firmware/efi}
+esp=$root/boot/efi/EFI
+
+if [ ! -d "$efi_dir" ]; then
+    echo "This computer starts with BIOS: no EFI fallback needed."
+    exit 0
+fi
+if [ ! -f "$esp/debian/shimx64.efi" ] || [ ! -f "$esp/debian/grubx64.efi" ]; then
+    echo "warning: no signed shim and GRUB in EFI/debian; leaving the EFI fallback as it is." >&2
+    exit 0
+fi
+
+mkdir -p "$esp/BOOT"
+cp "$esp/debian/shimx64.efi" "$esp/BOOT/BOOTX64.EFI"
+cp "$esp/debian/grubx64.efi" "$esp/BOOT/grubx64.efi"
+if [ -f "$esp/debian/mmx64.efi" ]; then
+    cp "$esp/debian/mmx64.efi" "$esp/BOOT/mmx64.efi"
+fi
+echo "EFI fallback: shim, GRUB and MokManager from EFI/debian."
+
+echo "grub-efi-amd64 grub2/force_efi_extra_removable boolean true" | chroot "$root" debconf-set-selections \
+    || echo "warning: couldn't tell GRUB's packages to keep the EFI fallback up to date." >&2
+exit 0

@@ -56,7 +56,9 @@ Calamares runs these steps in order once the person clicks Install. The `shellpr
 | `shellprocess@cannux-encryption` | `encryption-keyfile`: if a key file was added (an encrypted system with `/boot` inside it), lets the initramfs use it. With the default layout there is none, and it does nothing. |
 | `initramfscfg`, `initramfs` | Builds the initramfs. |
 | `shellprocess@cannux-bootloader-packages` | `bootloader-packages`: installs the GRUB packages that match the computer (EFI or BIOS), from the live medium's package archive if it has one, otherwise from the network. |
-| `grubcfg`, `bootloader`, `umount` | Installs GRUB and finishes. |
+| `grubcfg`, `bootloader` | Installs GRUB. |
+| `shellprocess@cannux-efi-fallback` | `efi-fallback`: on EFI computers, puts Debian's signed shim at the fallback path (`EFI/BOOT/BOOTX64.EFI`), which a computer starts when it has no boot entry for the system, so it works with Secure Boot on. Calamares puts GRUB there, which Secure Boot refuses. |
+| `umount` | Finishes. |
 
 ## What cannux-live must provide
 
